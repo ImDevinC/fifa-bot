@@ -41,6 +41,7 @@ func main() {
 	if cfg.EnableProfiling {
 		go func() {
 			logger.Info("starting pprof server", "port", cfg.ProfilingPort)
+			http.HandleFunc("/health", healthHandler(db))
 			http.HandleFunc("/", handle)
 			if err := http.ListenAndServe(fmt.Sprintf(":%d", cfg.ProfilingPort), nil); err != nil {
 				logger.Error("profiling server failed", "error", err)

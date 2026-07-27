@@ -2,3 +2,4 @@
 bin/*
 .env
 config.yaml
+pkg/fifa/events.json

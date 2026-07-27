@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"log"
 	"log/slog"
@@ -48,6 +49,15 @@ func main() {
 		}()
 	}
 
+	go func() {
+		mux := http.NewServeMux()
+		mux.HandleFunc("/healthz", healthHandler(db, logger))
+		logger.Info("starting health check server", "port", cfg.HealthCheckPort)
+		if err := http.ListenAndServe(fmt.Sprintf(":%d", cfg.HealthCheckPort), mux); err != nil {
+			logger.Error("health check server failed", "error", err)
+		}
+	}()
+
 	skipSet, err := fifa.ParseEventNames(cfg.SkipEvents)
 	if err != nil {
 		logger.Warn("invalid skip_events entry, skipping unknown names", "error", err)
@@ -71,6 +81,40 @@ func main() {
 	if err := server.Run(context.Background()); err != nil {
 		logger.Error("server failed", "error", err)
 		os.Exit(1)
+	}
+}
+
+type healthResponse struct {
+	Status    string `json:"status"`
+	Redis     string `json:"redis"`
+	Timestamp string `json:"timestamp"`
+}
+
+func healthHandler(db database.Database, logger *slog.Logger) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
+		defer cancel()
+
+		resp := healthResponse{
+			Timestamp: time.Now().UTC().Format(time.RFC3339),
+		}
+
+		err := db.Ping(ctx)
+		if err != nil {
+			resp.Status = "unhealthy"
+			resp.Redis = fmt.Sprintf("error: %s", err.Error())
+			logger.Warn("health check failed", "error", err)
+			w.WriteHeader(http.StatusServiceUnavailable)
+		} else {
+			resp.Status = "healthy"
+			resp.Redis = "connected"
+			w.WriteHeader(http.StatusOK)
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		if encodeErr := json.NewEncoder(w).Encode(resp); encodeErr != nil {
+			logger.Error("failed to encode health response", "error", encodeErr)
+		}
 	}
 }
 

@@ -38,11 +38,28 @@ func main() {
 	db := database.NewRedisClient(cfg.Redis.Address, cfg.Redis.Password, cfg.Redis.Database)
 	fc := go_fifa.Client{}
 
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /healthz", app.HealthHandler(db))
+
+	if cfg.EnableProfiling {
+		mux.HandleFunc("/", handle)
+	}
+
+	go func() {
+		port := cfg.HealthCheckPort
+		logger.Info("starting health check server", "port", port)
+		if err := http.ListenAndServe(fmt.Sprintf(":%d", port), mux); err != nil {
+			logger.Error("health check server failed", "error", err)
+		}
+	}()
+
 	if cfg.EnableProfiling {
 		go func() {
 			logger.Info("starting pprof server", "port", cfg.ProfilingPort)
-			http.HandleFunc("/", handle)
-			if err := http.ListenAndServe(fmt.Sprintf(":%d", cfg.ProfilingPort), nil); err != nil {
+			// pprof registers its handlers on the default mux, so we use a separate server
+			pprofMux := http.DefaultServeMux
+			pprofMux.HandleFunc("/", handle)
+			if err := http.ListenAndServe(fmt.Sprintf(":%d", cfg.ProfilingPort), pprofMux); err != nil {
 				logger.Error("profiling server failed", "error", err)
 			}
 		}()

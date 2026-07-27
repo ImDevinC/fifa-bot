@@ -23,6 +23,7 @@ FIFA Bot monitors live FIFA matches and sends real-time notifications to a Slack
 - **Competition filtering**: Optional filtering by specific competition ID
 - **Concurrent processing**: Handles multiple matches simultaneously
 - **Docker support**: Containerized deployment ready
+- **Health check endpoint**: HTTP endpoint (`/healthz`) for container orchestration health checks
 - **Profiling support**: Optional pprof endpoint for performance monitoring
 - **Sentry integration**: Automatically captures unknown event types to Sentry for tracking
 
@@ -43,6 +44,7 @@ redis:
 log_level: "WARN"                 # DEBUG, INFO, WARN, ERROR (default: WARN)
 enable_profiling: false           # Enable pprof endpoint (default: false)
 profiling_port: 8080              # pprof server port (default: 8080)
+health_check_port: 8081           # Health check server port (default: 8081)
 sentry_dsn: "https://..."        # Optional: Sentry DSN for tracking unknown events
 ```
 
@@ -61,6 +63,7 @@ Any config value can be overridden by its corresponding environment variable:
 | `LOG_LEVEL` | `log_level` | No |
 | `ENABLE_PROFILING` | `enable_profiling` | No |
 | `PROFILING_PORT` | `profiling_port` | No |
+| `HEALTH_CHECK_PORT` | `health_check_port` | No |
 | `SENTRY_DSN` | `sentry_dsn` | No |
 
 ## Installation & Usage

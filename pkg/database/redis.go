@@ -29,6 +29,13 @@ func NewRedisClient(address string, password string, db int) *redisClient {
 	}
 }
 
+func (r *redisClient) Ping(ctx context.Context) error {
+	if err := r.client.Ping(ctx).Err(); err != nil {
+		return fmt.Errorf("failed to ping redis: %w", err)
+	}
+	return nil
+}
+
 func (r *redisClient) AddMatch(ctx context.Context, match models.Match) error {
 	data, err := match.GetMap()
 	if err != nil {

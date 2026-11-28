@@ -24,6 +24,7 @@ FIFA Bot monitors live FIFA matches and sends real-time notifications to a Slack
 - **Concurrent processing**: Handles multiple matches simultaneously
 - **Docker support**: Containerized deployment ready
 - **Profiling support**: Optional pprof endpoint for performance monitoring
+- **Health check**: `/health` verifies Redis connectivity when the profiling HTTP server is enabled
 - **Sentry integration**: Automatically captures unknown event types to Sentry for tracking
 
 ## Configuration
